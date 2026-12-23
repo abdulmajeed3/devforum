@@ -53,7 +53,7 @@ class AnswerSerializer(serializers.ModelSerializer):
 class QuestionListSerializer(serializers.ModelSerializer):
     author = AuthorSerializer(read_only=True)
     tags = TagMinimalSerializer(many=True, read_only=True)
-    answer_count = serializers.IntegerField(read_only=True)
+    answer_count = serializers.IntegerField(source='num_answers', read_only=True)
     has_accepted_answer = serializers.SerializerMethodField()
     is_bookmarked = serializers.SerializerMethodField()
 

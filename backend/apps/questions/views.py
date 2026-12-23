@@ -4,7 +4,7 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.notifications.services import create_notification
+from apps.notifications.services import create_notification, notify_tag_watchers
 
 from .filters import QuestionFilter
 from .models import Answer, Bookmark, Comment, Question
@@ -36,11 +36,12 @@ class QuestionListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         return Question.objects.select_related('author').prefetch_related('tags').annotate(
-            answer_count=Count('answers')
+            num_answers=Count('answers', distinct=True)
         ).order_by('-created_at')
 
     def perform_create(self, serializer):
-        serializer.save(author=self.request.user)
+        question = serializer.save(author=self.request.user)
+        notify_tag_watchers(question)
 
 
 class QuestionDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -222,5 +223,5 @@ class BookmarkedQuestionsView(generics.ListAPIView):
         return Question.objects.filter(
             bookmarks__author=self.request.user
         ).select_related('author').prefetch_related('tags').annotate(
-            answer_count=Count('answers')
+            num_answers=Count('answers', distinct=True)
         ).order_by('-bookmarks__created_at')

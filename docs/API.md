@@ -117,6 +117,7 @@ Query parameters:
 | `status` | Filter by status: `open`, `solved`, `closed` |
 | `has_accepted_answer` | `true` or `false` |
 | `unanswered` | `true` to show questions with no answers |
+| `watched` | `true` to show questions with at least one tag the current user watches (empty for anonymous users) |
 | `ordering` | `-created_at` (newest), `created_at`, `-vote_score`, `vote_score` |
 | `page` | Page number |
 
@@ -280,13 +281,25 @@ Returns all tags ordered by question count.
 {
   "id": 1, "name": "python", "slug": "python",
   "description": "Questions about Python...",
-  "question_count": 42, "created_at": "2026-10-01T00:00:00Z"
+  "question_count": 42, "is_watched": false, "created_at": "2026-10-01T00:00:00Z"
 }
 ```
 
+`is_watched` is always `false` for anonymous requests.
+
 ### GET /tags/:slug/
 
-Returns a single tag by slug.
+Returns a single tag by slug, with the same fields as the list.
+
+### GET /tags/watched/
+
+Requires authentication. Returns the tags the current user watches as an unpaginated array of `{id, name, slug}`, ordered by name.
+
+### POST /tags/:slug/watch/
+
+Requires authentication. Toggles watching the tag. Returns `201 {"watched": true}` when a watch is created and `200 {"watched": false}` when it is removed.
+
+When a question is created, everyone watching one of its tags (except the author) receives a single `watched_tag` notification.
 
 ---
 
@@ -316,7 +329,24 @@ Same behavior as question voting.
 
 ### GET /auth/users/
 
-Returns paginated list of users.
+Returns a paginated list of active users. This powers the users directory and the reputation leaderboard.
+
+| Parameter | Description |
+|-----------|-------------|
+| `search` | Match username or display name |
+| `ordering` | `-reputation_score` (default), `-date_joined`, `username` |
+| `page` | Page number |
+
+Reputation is computed in the database with the same formula as `User.reputation`: 10 per accepted answer, 5 per answer upvote and 2 per question upvote.
+
+```json
+// Response item
+{
+  "id": 2, "username": "alice_dev", "display_name": "Alice", "avatar_url": null,
+  "location": "Berlin", "date_joined": "2026-10-01T00:00:00Z",
+  "reputation": 42, "question_count": 3, "answer_count": 7
+}
+```
 
 ### GET /auth/users/:username/
 
@@ -368,7 +398,7 @@ Query: `?unread=true` to filter unread only.
 {
   "id": 1,
   "sender": { "id": 2, "username": "bob", "display_name": "Bob", "avatar_url": null, "reputation": 30 },
-  "notification_type": "answer",
+  "notification_type": "answer",  // answer | comment | vote | accepted | watched_tag
   "question_id": 5,
   "question_title": "How do I...?",
   "answer": 12,

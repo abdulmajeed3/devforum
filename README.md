@@ -37,6 +37,8 @@ A full-stack developer community Q&A platform built with Django REST Framework a
 - **Profiles** — Public profiles with real activity statistics and reputation
 - **Authentication** — JWT-based auth with automatic token refresh and secure logout
 - **Bookmarks** — Save questions for later; manage them from a personal bookmarks page accessible via the user menu
+- **Watched Tags** — Follow tags to get a personalised feed and a notification whenever a new question uses one of them
+- **Users & Leaderboard** — Browse members at `/users`, sorted by reputation, join date or name, with a top-users widget on the home page
 - **Search & Filters** — Full-text search across title, body, and tags; filter by status, tag, and sort order
 - **Responsive Design** — Works at desktop, tablet, and mobile widths
 

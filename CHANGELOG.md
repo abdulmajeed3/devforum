@@ -2,7 +2,16 @@
 
 All notable changes to DevForum are documented here.
 
-## [Unreleased] — 2026-10-29
+## [Unreleased] — 2026-12-23
+
+### Added
+- **Watched tags.** You can watch or unwatch any tag from its page (`POST /tags/:slug/watch/`, `GET /tags/watched/`). Watching a tag adds an `is_watched` flag to tag responses, enables the `?watched=true` question filter, adds a "Watched Tags" feed and widget on the home page, adds a "Watched tags" filter on the Questions page, and sends a `watched_tag` notification to watchers when a question is posted.
+- **Users directory and leaderboard.** A new `/users` page has search and sorting by reputation, join date or name. The home page now shows a "Top Users" widget and a member count. `GET /auth/users/` computes reputation in SQL so it can sort on it.
+
+### Fixed
+- `GET /questions/`, `GET /questions/bookmarks/` and `GET /tags/` no longer return 500 once data exists. Their count annotations collided with the read-only `Question.answer_count` and `Tag.question_count` properties.
+
+## Initial release — 2026-10-29
 
 ### Added
 

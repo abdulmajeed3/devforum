@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Search, Tag as TagIcon } from 'lucide-react'
+import { Eye, Search, Tag as TagIcon } from 'lucide-react'
 import { tagsApi } from '@/lib/api-helpers'
 import Skeleton from '@/components/ui/Skeleton'
 import EmptyState from '@/components/ui/EmptyState'
@@ -61,8 +61,16 @@ export default function TagsPage() {
               to={`/tags/${tag.slug}`}
               className="bg-white border border-gray-200 rounded-lg p-4 hover:border-blue-300 hover:shadow-sm transition-all group"
             >
-              <div className="inline-flex items-center rounded px-2.5 py-1 text-sm font-medium bg-blue-100 text-blue-800 mb-2 group-hover:bg-blue-200 transition-colors">
-                {tag.name}
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <div className="inline-flex items-center rounded px-2.5 py-1 text-sm font-medium bg-blue-100 text-blue-800 group-hover:bg-blue-200 transition-colors">
+                  {tag.name}
+                </div>
+                {tag.is_watched && (
+                  <span className="flex items-center gap-1 text-xs text-blue-600" title="You watch this tag">
+                    <Eye className="h-3.5 w-3.5" />
+                    Watching
+                  </span>
+                )}
               </div>
               {tag.description && (
                 <p className="text-xs text-gray-500 line-clamp-2 mb-2">{tag.description}</p>

@@ -8,7 +8,10 @@ import type {
   Answer,
   Comment,
   Tag,
+  TagMinimal,
   Notification,
+  UserListItem,
+  UserOrdering,
   Paginated,
 } from '@/types'
 
@@ -44,6 +47,13 @@ export const authApi = {
 
   getProfile: (username: string) =>
     apiClient.get<User>(`/auth/users/${username}/`).then((r) => r.data),
+}
+
+export const usersApi = {
+  list: (params?: { search?: string; ordering?: UserOrdering; page?: number }) =>
+    apiClient
+      .get<Paginated<UserListItem>>('/auth/users/', { params })
+      .then((r) => r.data),
 }
 
 export const questionsApi = {
@@ -123,6 +133,9 @@ export const questionsApi = {
 export const tagsApi = {
   list: () => apiClient.get<Paginated<Tag>>('/tags/').then((r) => r.data),
   get: (slug: string) => apiClient.get<Tag>(`/tags/${slug}/`).then((r) => r.data),
+  watched: () => apiClient.get<TagMinimal[]>('/tags/watched/').then((r) => r.data),
+  toggleWatch: (slug: string) =>
+    apiClient.post<{ watched: boolean }>(`/tags/${slug}/watch/`).then((r) => r.data),
 }
 
 export const votesApi = {

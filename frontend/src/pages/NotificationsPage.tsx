@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Bell, Check, MessageSquare, ThumbsUp, CheckCircle2 } from 'lucide-react'
+import { Bell, Check, Eye, MessageSquare, ThumbsUp, CheckCircle2 } from 'lucide-react'
 import { notificationsApi } from '@/lib/api-helpers'
 import { timeAgo } from '@/lib/utils'
 import type { Notification } from '@/types'
@@ -15,6 +15,7 @@ const ICON_MAP: Record<string, typeof MessageSquare> = {
   comment: MessageSquare,
   vote: ThumbsUp,
   accepted: CheckCircle2,
+  watched_tag: Eye,
 }
 
 function notificationMessage(n: Notification): string {
@@ -28,6 +29,8 @@ function notificationMessage(n: Notification): string {
       return `${sender} voted on your content`
     case 'accepted':
       return `${sender} accepted your answer`
+    case 'watched_tag':
+      return `${sender} asked a question in a tag you watch`
     default:
       return `New notification`
   }

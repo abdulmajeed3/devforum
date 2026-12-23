@@ -105,3 +105,98 @@ class TestAuthentication:
         response = api_client.get(url)
         assert response.status_code == status.HTTP_200_OK
         assert 'email' not in response.data
+
+
+def _user(create_user, name, **kwargs):
+    return create_user(email=f"{name}@example.com", username=name, **kwargs)
+
+
+def _question(author, title="How do I structure a large Django project?"):
+    from apps.questions.models import Question
+    return Question.objects.create(
+        author=author, title=title,
+        body="Looking for advice on organising apps, settings and tests in a big codebase.",
+    )
+
+
+def _answer(question, author, accepted=False):
+    from apps.questions.models import Answer
+    return Answer.objects.create(
+        question=question, author=author, is_accepted=accepted,
+        body="Split it into small apps with clear boundaries and keep settings per environment.",
+    )
+
+
+def _upvote(voter, question=None, answer=None):
+    from apps.votes.models import Vote
+    return Vote.objects.create(author=voter, question=question, answer=answer, value=Vote.UPVOTE)
+
+
+@pytest.mark.django_db
+class TestUserList:
+    def test_default_order_is_reputation_descending(self, api_client, create_user):
+        asker = _user(create_user, "asker")
+        expert = _user(create_user, "expert")
+        voter = _user(create_user, "voter")
+        question = _question(asker)
+        answer = _answer(question, expert, accepted=True)
+        _upvote(voter, answer=answer)
+        _upvote(voter, question=question)
+
+        response = api_client.get(reverse('user_list'))
+
+        assert response.status_code == status.HTTP_200_OK
+        rows = response.data['results']
+        assert [u['username'] for u in rows] == ['expert', 'asker', 'voter']
+        assert [u['reputation'] for u in rows] == [15, 2, 0]
+
+    def test_annotated_reputation_matches_model_property(self, api_client, create_user):
+        # Two voters on two questions and two answers: guards against join fan-out.
+        author = _user(create_user, "author")
+        other = _user(create_user, "other")
+        voters = [_user(create_user, f"voter{i}") for i in range(2)]
+        q1 = _question(author, "First question about Django signals")
+        q2 = _question(author, "Second question about Django signals")
+        a1 = _answer(_question(other, "Third question about Django ORM"), author, accepted=True)
+        a2 = _answer(_question(other, "Fourth question about Django ORM"), author)
+        for voter in voters:
+            for target in (q1, q2):
+                _upvote(voter, question=target)
+            for target in (a1, a2):
+                _upvote(voter, answer=target)
+
+        response = api_client.get(reverse('user_list'), {'search': 'author'})
+
+        row = response.data['results'][0]
+        author.refresh_from_db()
+        assert row['reputation'] == author.reputation == 10 + 4 * 5 + 4 * 2
+        assert row['question_count'] == 2
+        assert row['answer_count'] == 2
+
+    def test_ordering_by_newest_and_username(self, api_client, create_user):
+        from datetime import timedelta
+
+        from django.utils import timezone
+        now = timezone.now()
+        _user(create_user, "zed", date_joined=now - timedelta(days=2))
+        _user(create_user, "amy", date_joined=now)
+
+        newest = api_client.get(reverse('user_list'), {'ordering': '-date_joined'})
+        by_name = api_client.get(reverse('user_list'), {'ordering': 'username'})
+
+        assert [u['username'] for u in newest.data['results']] == ['amy', 'zed']
+        assert [u['username'] for u in by_name.data['results']] == ['amy', 'zed']
+
+    def test_search_and_inactive_users_hidden(self, api_client, create_user):
+        _user(create_user, "alice", display_name="Alice Chen")
+        _user(create_user, "bob")
+        _user(create_user, "alicia", is_active=False)
+
+        response = api_client.get(reverse('user_list'), {'search': 'ali'})
+
+        assert [u['username'] for u in response.data['results']] == ['alice']
+
+    def test_list_does_not_expose_email(self, api_client, create_user):
+        _user(create_user, "private")
+        response = api_client.get(reverse('user_list'))
+        assert 'email' not in response.data['results'][0]

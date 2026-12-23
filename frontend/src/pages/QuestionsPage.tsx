@@ -23,9 +23,10 @@ export default function QuestionsPage() {
   const status = searchParams.get('status') ?? ''
   const unanswered = searchParams.get('unanswered') === 'true'
   const tagFilter = searchParams.get('tag') ?? ''
+  const watched = isAuthenticated && searchParams.get('watched') === 'true'
 
   const { data, isLoading } = useQuery({
-    queryKey: ['questions', { page, search, ordering, status, unanswered, tagFilter }],
+    queryKey: ['questions', { page, search, ordering, status, unanswered, tagFilter, watched }],
     queryFn: () =>
       questionsApi.list({
         page,
@@ -34,6 +35,7 @@ export default function QuestionsPage() {
         status: status || undefined,
         unanswered: unanswered || undefined,
         tag: tagFilter || undefined,
+        watched: watched || undefined,
         page_size: PAGE_SIZE,
       }),
   })
@@ -128,6 +130,20 @@ export default function QuestionsPage() {
           >
             Unanswered
           </button>
+
+          {isAuthenticated && (
+            <button
+              onClick={() => setParam('watched', watched ? '' : 'true')}
+              aria-pressed={watched}
+              className={`text-sm px-3 py-1.5 rounded-md border transition-colors ${
+                watched
+                  ? 'bg-blue-50 border-blue-300 text-blue-700'
+                  : 'border-gray-300 text-gray-600 hover:bg-gray-50'
+              }`}
+            >
+              Watched tags
+            </button>
+          )}
         </div>
       </div>
 

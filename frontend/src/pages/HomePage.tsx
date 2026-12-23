@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Search, MessageSquare, Tag as TagIcon, Users, ArrowRight } from 'lucide-react'
-import { questionsApi, tagsApi } from '@/lib/api-helpers'
+import { Search, MessageSquare, Tag as TagIcon, Users, ArrowRight, Eye, Trophy } from 'lucide-react'
+import { questionsApi, tagsApi, usersApi } from '@/lib/api-helpers'
 import QuestionCard from '@/components/questions/QuestionCard'
+import Avatar from '@/components/ui/Avatar'
 import { QuestionCardSkeleton } from '@/components/ui/Skeleton'
 import { useAuth } from '@/contexts/AuthContext'
 
@@ -11,10 +12,29 @@ export default function HomePage() {
   const { isAuthenticated } = useAuth()
   const navigate = useNavigate()
   const [searchQuery, setSearchQuery] = useState('')
+  const [feed, setFeed] = useState<'recent' | 'watched'>('recent')
+  const showWatched = isAuthenticated && feed === 'watched'
 
   const { data: questionsData, isLoading: questionsLoading } = useQuery({
     queryKey: ['questions', 'recent', 5],
     queryFn: () => questionsApi.list({ ordering: '-created_at', page_size: 5 }),
+  })
+
+  const { data: watchedQuestions, isLoading: watchedQuestionsLoading } = useQuery({
+    queryKey: ['questions', 'watched', 'home'],
+    queryFn: () => questionsApi.list({ ordering: '-created_at', watched: true }),
+    enabled: showWatched,
+  })
+
+  const { data: watchedTags } = useQuery({
+    queryKey: ['tags', 'watched'],
+    queryFn: tagsApi.watched,
+    enabled: isAuthenticated,
+  })
+
+  const { data: usersData, isLoading: usersLoading } = useQuery({
+    queryKey: ['users', 'top'],
+    queryFn: () => usersApi.list({ ordering: '-reputation_score' }),
   })
 
   const { data: tagsData, isLoading: tagsLoading } = useQuery({
@@ -30,6 +50,9 @@ export default function HomePage() {
   }
 
   const popularTags = tagsData?.results.slice(0, 12) ?? []
+  const topUsers = usersData?.results.slice(0, 5) ?? []
+  const feedData = showWatched ? watchedQuestions : questionsData
+  const feedLoading = showWatched ? watchedQuestionsLoading : questionsLoading
 
   return (
     <div className="space-y-8">
@@ -92,7 +115,7 @@ export default function HomePage() {
         {[
           { icon: MessageSquare, label: 'Questions', value: questionsData?.count ?? '—' },
           { icon: TagIcon, label: 'Tags', value: tagsData?.count ?? '—' },
-          { icon: Users, label: 'Community', value: 'Growing' },
+          { icon: Users, label: 'Members', value: usersData?.count ?? '—' },
         ].map(({ icon: Icon, label, value }) => (
           <div key={label} className="bg-white border border-gray-200 rounded-xl p-4 text-center">
             <Icon className="h-6 w-6 text-blue-500 mx-auto mb-1" />
@@ -105,8 +128,28 @@ export default function HomePage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Recent Questions */}
         <div className="lg:col-span-2 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-gray-900">Recent Questions</h2>
+          <div className="flex items-center justify-between gap-2">
+            {isAuthenticated ? (
+              <div className="flex gap-1" role="tablist" aria-label="Question feed">
+                {(['recent', 'watched'] as const).map((key) => (
+                  <button
+                    key={key}
+                    role="tab"
+                    aria-selected={feed === key}
+                    onClick={() => setFeed(key)}
+                    className={`px-3 py-1.5 text-sm rounded-md transition-colors ${
+                      feed === key
+                        ? 'bg-blue-50 text-blue-700 font-semibold'
+                        : 'text-gray-600 hover:bg-gray-100'
+                    }`}
+                  >
+                    {key === 'recent' ? 'Recent Questions' : 'Watched Tags'}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <h2 className="text-lg font-semibold text-gray-900">Recent Questions</h2>
+            )}
             <Link
               to="/questions"
               className="flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800"
@@ -114,9 +157,23 @@ export default function HomePage() {
               View all <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
-          {questionsLoading
-            ? Array.from({ length: 4 }).map((_, i) => <QuestionCardSkeleton key={i} />)
-            : questionsData?.results.map((q) => <QuestionCard key={q.id} question={q} />)}
+          {feedLoading ? (
+            Array.from({ length: 4 }).map((_, i) => <QuestionCardSkeleton key={i} />)
+          ) : showWatched && !feedData?.results.length ? (
+            <div className="bg-white border border-dashed border-gray-300 rounded-xl p-6 text-center">
+              <Eye className="h-8 w-8 text-gray-300 mx-auto mb-2" />
+              <p className="text-sm text-gray-600">
+                {watchedTags?.length
+                  ? 'No questions in your watched tags yet.'
+                  : 'Watch tags to build a feed of questions you care about.'}
+              </p>
+              <Link to="/tags" className="text-sm text-blue-600 hover:underline">
+                Browse tags
+              </Link>
+            </div>
+          ) : (
+            feedData?.results.slice(0, 5).map((q) => <QuestionCard key={q.id} question={q} />)
+          )}
         </div>
 
         {/* Sidebar */}
@@ -148,6 +205,74 @@ export default function HomePage() {
                   </Link>
                 ))}
               </div>
+            )}
+          </div>
+
+          {/* Watched Tags */}
+          {isAuthenticated && (
+            <div className="bg-white border border-gray-200 rounded-xl p-4">
+              <h3 className="font-semibold text-gray-900 flex items-center gap-2 mb-3">
+                <Eye className="h-4 w-4 text-blue-500" />
+                Watched Tags
+              </h3>
+              {watchedTags?.length ? (
+                <div className="flex flex-wrap gap-2">
+                  {watchedTags.map((tag) => (
+                    <Link
+                      key={tag.id}
+                      to={`/tags/${tag.slug}`}
+                      className="inline-flex items-center rounded px-2 py-1 text-xs font-medium bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors"
+                    >
+                      {tag.name}
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-gray-500">
+                  You aren't watching any tags. Open a tag and click <em>Watch tag</em> to get notified
+                  about new questions.
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Top Users */}
+          <div className="bg-white border border-gray-200 rounded-xl p-4">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-semibold text-gray-900 flex items-center gap-2">
+                <Trophy className="h-4 w-4 text-amber-500" />
+                Top Users
+              </h3>
+              <Link to="/users" className="text-xs text-blue-600 hover:underline">
+                All users
+              </Link>
+            </div>
+            {usersLoading ? (
+              <div className="space-y-2">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} className="h-8 bg-gray-200 rounded animate-pulse" />
+                ))}
+              </div>
+            ) : (
+              <ol className="space-y-2">
+                {topUsers.map((u, i) => (
+                  <li key={u.id}>
+                    <Link
+                      to={`/users/${u.username}`}
+                      className="flex items-center gap-2 rounded-md p-1 hover:bg-gray-50"
+                    >
+                      <span className="w-4 text-xs font-semibold text-gray-400">{i + 1}</span>
+                      <Avatar user={u} size="xs" />
+                      <span className="flex-1 truncate text-sm text-gray-800">
+                        {u.display_name || u.username}
+                      </span>
+                      <span className="text-xs font-semibold text-gray-600">
+                        {u.reputation.toLocaleString()}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
             )}
           </div>
 

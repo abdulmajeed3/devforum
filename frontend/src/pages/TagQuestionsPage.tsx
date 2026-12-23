@@ -8,6 +8,7 @@ import { QuestionCardSkeleton } from '@/components/ui/Skeleton'
 import Pagination from '@/components/ui/Pagination'
 import EmptyState from '@/components/ui/EmptyState'
 import Button from '@/components/ui/Button'
+import WatchTagButton from '@/components/tags/WatchTagButton'
 
 const PAGE_SIZE = 20
 
@@ -58,9 +59,12 @@ export default function TagQuestionsPage() {
               )}
             </div>
             {isAuthenticated && (
-              <Link to="/ask">
-                <Button>Ask Question</Button>
-              </Link>
+              <div className="flex items-center gap-2">
+                <WatchTagButton slug={tag.slug} isWatched={tag.is_watched} />
+                <Link to="/ask">
+                  <Button>Ask Question</Button>
+                </Link>
+              </div>
             )}
           </div>
         ) : null}

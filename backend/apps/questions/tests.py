@@ -61,6 +61,20 @@ class TestQuestions:
         response = api_client.get(url)
         assert response.status_code == status.HTTP_200_OK
 
+    def test_list_questions_reports_answer_count(self, api_client, create_question, create_user):
+        # Regression: the answer-count annotation used to collide with the
+        # Question.answer_count property, so any non-empty list returned 500.
+        question = create_question()
+        for _ in range(2):
+            Answer.objects.create(
+                question=question,
+                author=create_user(),
+                body="An answer body that is comfortably longer than thirty characters.",
+            )
+        response = api_client.get(reverse('question_list_create'))
+        assert response.status_code == status.HTTP_200_OK
+        assert response.data['results'][0]['answer_count'] == 2
+
     def test_create_question_requires_auth(self, api_client):
         url = reverse('question_list_create')
         response = api_client.post(url, {"title": "Test question title here", "body": "Test body content that is long enough"})

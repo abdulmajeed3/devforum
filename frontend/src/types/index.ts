@@ -28,6 +28,21 @@ export interface User {
   accepted_answer_count: number
 }
 
+/** A row in the users directory (/auth/users/). */
+export interface UserListItem {
+  id: number
+  username: string
+  display_name: string
+  avatar_url: string | null
+  location: string
+  date_joined: string
+  reputation: number
+  question_count: number
+  answer_count: number
+}
+
+export type UserOrdering = '-reputation_score' | '-date_joined' | 'username'
+
 export interface CurrentUser extends User {
   email: string
 }
@@ -38,6 +53,7 @@ export interface Tag {
   slug: string
   description: string
   question_count: number
+  is_watched: boolean
 }
 
 export interface TagMinimal {
@@ -103,7 +119,7 @@ export interface AuthResponse {
 export interface Notification {
   id: number
   sender: UserMinimal | null
-  notification_type: 'answer' | 'comment' | 'vote' | 'accepted'
+  notification_type: 'answer' | 'comment' | 'vote' | 'accepted' | 'watched_tag'
   question_id: number | null
   question_title: string | null
   answer: number | null

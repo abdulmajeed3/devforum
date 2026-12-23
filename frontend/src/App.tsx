@@ -12,6 +12,7 @@ import AskQuestionPage from '@/pages/AskQuestionPage'
 import EditQuestionPage from '@/pages/EditQuestionPage'
 import TagsPage from '@/pages/TagsPage'
 import TagQuestionsPage from '@/pages/TagQuestionsPage'
+import UsersPage from '@/pages/UsersPage'
 import ProfilePage from '@/pages/ProfilePage'
 import EditProfilePage from '@/pages/EditProfilePage'
 import BookmarksPage from '@/pages/BookmarksPage'
@@ -29,6 +30,7 @@ export default function App() {
             <Route path="/questions/:id" element={<QuestionDetailPage />} />
             <Route path="/tags" element={<TagsPage />} />
             <Route path="/tags/:slug" element={<TagQuestionsPage />} />
+            <Route path="/users" element={<UsersPage />} />
             <Route path="/users/:username" element={<ProfilePage />} />
             <Route element={<ProtectedRoute />}>
               <Route path="/ask" element={<AskQuestionPage />} />

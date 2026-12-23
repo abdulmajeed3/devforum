@@ -1,11 +1,12 @@
 from django.contrib.auth import get_user_model
 from drf_spectacular.utils import extend_schema
-from rest_framework import generics, permissions, status
+from rest_framework import filters, generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework_simplejwt.views import TokenObtainPairView
 
+from .queries import with_stats
 from .serializers import (
     ChangePasswordSerializer,
     CurrentUserSerializer,
@@ -13,6 +14,7 @@ from .serializers import (
     PublicUserSerializer,
     RegisterSerializer,
     UpdateProfileSerializer,
+    UserListSerializer,
 )
 
 User = get_user_model()
@@ -80,8 +82,27 @@ class PublicProfileView(generics.RetrieveAPIView):
     permission_classes = [permissions.AllowAny]
 
 
+class StableOrderingFilter(filters.OrderingFilter):
+    """Appends the primary key so rows that tie (e.g. equal reputation) keep a fixed page order."""
+
+    def get_ordering(self, request, queryset, view):
+        ordering = super().get_ordering(request, queryset, view)
+        return [*ordering, 'pk'] if ordering else ordering
+
+
 class UserListView(generics.ListAPIView):
-    queryset = User.objects.filter(is_active=True).order_by('-date_joined')
-    serializer_class = PublicUserSerializer
+    """Users directory and leaderboard.
+
+    Sort with ?ordering=-reputation_score (default), -date_joined or username;
+    search with ?search= across username and display name.
+    """
+
+    serializer_class = UserListSerializer
     permission_classes = [permissions.AllowAny]
+    filter_backends = [filters.SearchFilter, StableOrderingFilter]
     search_fields = ['username', 'display_name']
+    ordering_fields = ['reputation_score', 'date_joined', 'username']
+    ordering = ['-reputation_score', 'username']
+
+    def get_queryset(self):
+        return with_stats(User.objects.filter(is_active=True))

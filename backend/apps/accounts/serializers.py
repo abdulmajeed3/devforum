@@ -1,5 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
@@ -69,6 +71,29 @@ class PublicUserSerializer(serializers.ModelSerializer):
     def get_accepted_answer_count(self, obj):
         return obj.answers.filter(is_accepted=True).count()
 
+    def get_avatar_url(self, obj):
+        request = self.context.get('request')
+        if obj.avatar and request:
+            return request.build_absolute_uri(obj.avatar.url)
+        return None
+
+
+class UserListSerializer(serializers.ModelSerializer):
+    """Compact user card for the users directory; stats come from accounts.queries.with_stats."""
+
+    reputation = serializers.IntegerField(source='reputation_score', read_only=True)
+    question_count = serializers.IntegerField(source='num_questions', read_only=True)
+    answer_count = serializers.IntegerField(source='num_answers', read_only=True)
+    avatar_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = (
+            'id', 'username', 'display_name', 'avatar_url', 'location',
+            'date_joined', 'reputation', 'question_count', 'answer_count',
+        )
+
+    @extend_schema_field(OpenApiTypes.URI)
     def get_avatar_url(self, obj):
         request = self.context.get('request')
         if obj.avatar and request:

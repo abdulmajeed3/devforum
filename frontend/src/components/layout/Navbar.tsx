@@ -87,6 +87,12 @@ export default function Navbar() {
             >
               Tags
             </Link>
+            <Link
+              to="/users"
+              className="px-3 py-1.5 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors"
+            >
+              Users
+            </Link>
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
@@ -216,6 +222,13 @@ export default function Navbar() {
               className="block px-2 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-md"
             >
               Tags
+            </Link>
+            <Link
+              to="/users"
+              onClick={() => setMobileOpen(false)}
+              className="block px-2 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-md"
+            >
+              Users
             </Link>
           </div>
         )}

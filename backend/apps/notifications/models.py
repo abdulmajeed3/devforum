@@ -7,11 +7,13 @@ class Notification(models.Model):
     TYPE_COMMENT = 'comment'
     TYPE_VOTE = 'vote'
     TYPE_ACCEPTED = 'accepted'
+    TYPE_WATCHED_TAG = 'watched_tag'
     TYPE_CHOICES = [
         (TYPE_ANSWER, 'New answer'),
         (TYPE_COMMENT, 'New comment'),
         (TYPE_VOTE, 'Vote received'),
         (TYPE_ACCEPTED, 'Answer accepted'),
+        (TYPE_WATCHED_TAG, 'New question in a watched tag'),
     ]
 
     recipient = models.ForeignKey(
